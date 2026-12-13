@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import http from "node:http";
-import { createApp } from "../app.js";
+import { createRealtimeServer } from "../server.js";
 import { signAuthToken } from "../utils/security.js";
 
 let server;
@@ -12,8 +11,8 @@ test.before(async () => {
   process.env.ADMIN_KEY = "test_admin_key_999";
   delete process.env.GEMINI_API_KEY;
 
-  const app = createApp({ io: null });
-  server = http.createServer(app);
+  const built = createRealtimeServer();
+  server = built.server;
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const addr = server.address();
   baseUrl = `http://127.0.0.1:${addr.port}`;
@@ -119,4 +118,11 @@ test("Admin login rejects invalid adminKey and issues JWT for valid adminKey", a
   const okJson = await okAdmin.json();
   assert.ok(okJson.token);
   assert.equal(okJson.admin.role, "ADMIN");
+});
+
+test("Socket.IO polling handshake returns 200 sid payload instead of 404", async () => {
+  const res = await fetch(`${baseUrl}/socket.io/?EIO=4&transport=polling`);
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.ok(text.includes('"sid"'));
 });
