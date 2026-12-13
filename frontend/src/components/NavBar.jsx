@@ -139,11 +139,12 @@ export default function NavBar({ user, setUser }) {
 
                 <button
                   type="button"
+                  aria-label="Dashboard"
                   onClick={() => nav(dashboardPath)}
-                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 bg-white/70 hover:bg-white border border-white/60"
+                  className="inline-flex items-center gap-2 rounded-xl px-2.5 sm:px-3 py-2 text-sm font-semibold text-slate-900 bg-white/70 hover:bg-white border border-white/60 shrink-0"
                 >
                   <FaUserCircle className="text-xl text-[#b10d2f]" />
-                  <span className="max-w-[90px] sm:max-w-[120px] truncate">{user.name}</span>
+                  <span className="hidden sm:inline max-w-[120px] truncate">{user.name}</span>
                 </button>
 
                 <button
@@ -177,7 +178,7 @@ export default function NavBar({ user, setUser }) {
               type="button"
               aria-label="Toggle navigation menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className="md:hidden h-9 w-9 rounded-xl bg-white/70 hover:bg-white border border-white/60 flex items-center justify-center text-slate-900"
+              className="md:hidden h-9 w-9 shrink-0 rounded-xl bg-white/70 hover:bg-white border border-white/60 flex items-center justify-center text-slate-900"
             >
               {menuOpen ? <FaTimes /> : <FaBars />}
             </button>
@@ -197,6 +198,9 @@ export default function NavBar({ user, setUser }) {
             </Link>
             {user ? (
               <>
+                <div className="py-1 text-xs font-semibold text-slate-500">
+                  Signed in as <span className="font-extrabold text-slate-800">{user.name}</span>
+                </div>
                 <Link to={dashboardPath} onClick={() => setMenuOpen(false)} className="block py-2 text-sm font-bold text-[#0b3b82]">
                   Dashboard
                 </Link>
