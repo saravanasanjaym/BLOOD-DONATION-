@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import api from "../api/api";
 import {
   FaUserFriends,
   FaHeart,
@@ -9,6 +11,48 @@ import {
 } from "react-icons/fa";
 
 export default function Home() {
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/api/stats/public")
+      .then(({ data }) => {
+        if (active) setStats(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const cards = [
+    {
+      icon: <FaUserFriends />,
+      value: stats ? String(stats.totalDonors) : "—",
+      title: "Registered Donors",
+      sub: "Real-time database count"
+    },
+    {
+      icon: <FaHeart />,
+      value: stats ? String(stats.completedRequests) : "—",
+      title: "Completed Donations",
+      sub: "Verified requests fulfilled"
+    },
+    {
+      icon: <FaClock />,
+      value: stats ? String(stats.activeDonors) : "—",
+      title: "Available Donors",
+      sub: "Currently ready to respond"
+    },
+    {
+      icon: <FaMapMarkerAlt />,
+      value: stats ? String(stats.citiesCovered) : "—",
+      title: "Cities Covered",
+      sub: "Active donor locations"
+    }
+  ];
+
   return (
     <div>
       <section className="min-h-[90vh] bg-red-500 flex flex-col items-center justify-center text-white px-6">
@@ -19,20 +63,22 @@ export default function Home() {
         </h1>
 
         <p className="mt-3 max-w-3xl mx-auto text-lg opacity-90 text-center">
-          Connect with verified blood donors instantly Connect with verified blood donors in your area instantly. Our platform bridges the gap between donors and those in urgent need, making life-saving blood available within minutes.
+          Connect with verified blood donors in your area instantly. Our platform bridges the gap between donors and those in urgent need, making life-saving blood available within minutes.
         </p>
 
         <div className="mt-10 flex flex-col sm:flex-row justify-center gap-4">
-          <Link to="/donor/register">
-            <button className="flex items-center gap-2 rounded-2xl px-7 py-3 bg-white text-[#b10d2f] font-bold shadow">
-              <FaUserPlus /> Become a Donor
-            </button>
+          <Link
+            to="/donor/register"
+            className="flex items-center justify-center gap-2 rounded-2xl px-7 py-3 bg-white text-[#b10d2f] font-bold shadow"
+          >
+            <FaUserPlus /> Become a Donor
           </Link>
 
-          <Link to="/donors">
-            <button className="flex items-center gap-2 rounded-2xl px-7 py-3 border border-white/40 font-bold">
-              <FaSearch /> Find Donors Now
-            </button>
+          <Link
+            to="/donors"
+            className="flex items-center justify-center gap-2 rounded-2xl px-7 py-3 border border-white/40 font-bold text-white"
+          >
+            <FaSearch /> Find Donors Now
           </Link>
         </div>
       </section>
@@ -44,16 +90,11 @@ export default function Home() {
           </h2>
 
           <p className="mt-3 text-slate-600 max-w-2xl mx-auto">
-            Connecting donors and patients every day.
+            Live platform metrics powered directly by MongoDB Atlas.
           </p>
 
           <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { icon: <FaUserFriends />, value: "5,000+", title: "Registered Donors", sub: "Active donors ready to help" },
-              { icon: <FaHeart />, value: "1,200+", title: "Lives Saved", sub: "Through donations" },
-              { icon: <FaClock />, value: "< 30 min", title: "Average Response", sub: "Request to donor" },
-              { icon: <FaMapMarkerAlt />, value: "50+", title: "Cities Covered", sub: "Across region" }
-            ].map((x, i) => (
+            {cards.map((x, i) => (
               <div key={i} className="rounded-2xl border border-slate-100 shadow p-7 text-left">
                 <div className="h-12 w-12 rounded-xl bg-[#fff1f3] flex items-center justify-center text-red-500 text-xl">
                   {x.icon}

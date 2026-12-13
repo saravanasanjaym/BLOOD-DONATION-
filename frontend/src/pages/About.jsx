@@ -34,8 +34,8 @@ export default function About() {
 
             <p className="mt-4 text-slate-600 leading-relaxed">
               BloodDhaana is designed to bridge the gap between donors and patients.
-              With OTP based login, real-time donor requests, eligibility checks
-              and call simulation, we ensure a fast and reliable blood donation process.
+              With secure authentication, real-time donor requests, eligibility checks,
+              AI matching assistance, and privacy-masked donor coordination, we ensure a fast and reliable blood donation process.
             </p>
 
             <p className="mt-4 text-slate-600 leading-relaxed">

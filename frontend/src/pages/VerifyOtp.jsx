@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../api/api";
+import { useSocket } from "../context/SocketContext";
 import { FaHeart, FaArrowRight } from "react-icons/fa";
 
 export default function VerifyOtp({ setUser }) {
   const nav = useNavigate();
+  const { reconnectSocket } = useSocket();
   const email = useMemo(() => localStorage.getItem("pendingEmail") || "", []);
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -49,6 +51,7 @@ export default function VerifyOtp({ setUser }) {
       localStorage.setItem("user", JSON.stringify(data.user));
       localStorage.removeItem("pendingEmail");
       setUser(data.user);
+      reconnectSocket();
       toast.success("Login success");
       const redirect = localStorage.getItem("redirectAfterLogin");
       if (redirect) {
@@ -82,7 +85,7 @@ export default function VerifyOtp({ setUser }) {
           <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center text-[#b10d2f]">
             <FaHeart />
           </div>
-          <div className="text-xl font-extrabold tracking-tight">BloodLink</div>
+          <div className="text-xl font-extrabold tracking-tight">BloodDhaana</div>
         </div>
 
         <div className="rounded-2xl bg-[#fff7f8] border border-white/30 shadow-[0_22px_70px_rgba(0,0,0,0.28)] p-7">
@@ -95,6 +98,7 @@ export default function VerifyOtp({ setUser }) {
                 <input
                   key={i}
                   id={`otp-${i}`}
+                  name={`otp-${i}`}
                   value={v}
                   onChange={(e) => onChange(i, e.target.value)}
                   className="h-12 w-12 text-center text-lg font-extrabold rounded-xl border border-slate-200 bg-white outline-none focus:ring-4 focus:ring-white/30"
