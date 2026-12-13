@@ -15,7 +15,7 @@ import { aiLimiter, escapeRegex, isValidBloodGroup, requireAuth, requireRoles, s
 const router = express.Router();
 
 router.get("/status", (req, res) => {
-  res.json({ configured: isGeminiConfigured(), model: process.env.GEMINI_MODEL || "gemini-2.5-flash" });
+  res.json({ configured: isGeminiConfigured(), model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite" });
 });
 
 router.post("/chat", aiLimiter, async (req, res) => {

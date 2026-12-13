@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { BLOOD_GROUPS } from "./security.js";
 import { CLINICAL_DISCLAIMER, VALID_COMPONENTS } from "./matchingEngine.js";
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 function getClient() {
   const apiKey = process.env.GEMINI_API_KEY;
