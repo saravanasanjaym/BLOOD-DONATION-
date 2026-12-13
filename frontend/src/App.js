@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import api from "./api/api";
 import NavBar from "./components/NavBar";
 import Footer from "./components/Footer";
 
@@ -32,6 +33,10 @@ export default function App() {
     const stored = safeParse(localStorage.getItem("user"));
     if (stored) setUser(stored);
     else localStorage.removeItem("user");
+  }, []);
+
+  useEffect(() => {
+    api.get("/api/health").catch(() => {});
   }, []);
 
   useEffect(() => {

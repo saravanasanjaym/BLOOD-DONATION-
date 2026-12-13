@@ -6,7 +6,8 @@ const baseURL = (
 ).replace(/\/+$/, "");
 
 const api = axios.create({
-  baseURL
+  baseURL,
+  timeout: 25000
 });
 
 export default api;

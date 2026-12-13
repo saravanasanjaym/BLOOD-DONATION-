@@ -50,8 +50,12 @@ export default function DonorList() {
   }, [bloodGroup, location]);
 
   useEffect(() => {
-    fetchDonors();
-  }, [fetchDonors]);
+    const delay = location ? 300 : 0;
+    const timer = setTimeout(() => {
+      fetchDonors();
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [fetchDonors, location]);
 
 
   const visibleDonors = useMemo(() => donors, [donors]);

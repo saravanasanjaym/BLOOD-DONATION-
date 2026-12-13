@@ -62,14 +62,72 @@ async function connectDB() {
   });
 }
 
-function createTransporter() {
-  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
-    throw new Error("MAIL_USER and MAIL_PASS environment variables are required");
+async function sendEmail({ to, subject, html }) {
+  const from = process.env.MAIL_FROM || (process.env.MAIL_USER ? `"BloodDhaana" <${process.env.MAIL_USER}>` : "");
+
+  if (process.env.MAIL_WEBHOOK_URL) {
+    const res = await fetch(process.env.MAIL_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        to,
+        subject,
+        html,
+        from,
+        secret: process.env.MAIL_WEBHOOK_SECRET || ""
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Email webhook failed (${res.status}): ${text || "unknown error"}`);
+    }
+    const data = await res.json().catch(() => ({ ok: true }));
+    if (data && data.ok === false) {
+      throw new Error(data.error || "Email webhook returned failure");
+    }
+    return;
   }
-  return nodemailer.createTransport({
+
+  if (process.env.BREVO_API_KEY) {
+    const senderEmail = process.env.MAIL_USER;
+    if (!senderEmail) {
+      throw new Error("MAIL_USER environment variable is required with BREVO_API_KEY");
+    }
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "api-key": process.env.BREVO_API_KEY
+      },
+      body: JSON.stringify({
+        sender: { name: "BloodDhaana", email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Brevo email failed (${res.status}): ${text || "unknown error"}`);
+    }
+    return;
+  }
+
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
+    throw new Error("MAIL_USER and MAIL_PASS (or MAIL_WEBHOOK_URL / BREVO_API_KEY) are required");
+  }
+
+  const transporter = nodemailer.createTransport({
     service: "gmail",
-    auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASS }
+    auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASS },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000
   });
+
+  await transporter.sendMail({ from, to, subject, html });
 }
 
 function genOtp() {
@@ -146,9 +204,7 @@ app.post("/api/auth/register", async (req, res) => {
       { upsert: true, new: true }
     );
 
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM || `"BloodDhaana" <${process.env.MAIL_USER}>`,
+    await sendEmail({
       to: user.email,
       subject: "BloodDhaana OTP Verification",
       html: `
@@ -163,6 +219,7 @@ app.post("/api/auth/register", async (req, res) => {
 
     res.json({ message: "OTP sent", email: user.email });
   } catch (e) {
+    console.error("Register error:", e.message);
     res.status(500).json({ message: e.message || "Server error" });
   }
 });
@@ -187,9 +244,7 @@ app.post("/api/auth/login-otp", async (req, res) => {
     user.otpExpiresAt = otpExpiresAt;
     await user.save();
 
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM || `"BloodDhaana" <${process.env.MAIL_USER}>`,
+    await sendEmail({
       to: user.email,
       subject: "BloodDhaana Login OTP",
       html: `
@@ -204,6 +259,7 @@ app.post("/api/auth/login-otp", async (req, res) => {
 
     res.json({ message: "OTP sent", email: user.email , name : user.name});
   } catch (e) {
+    console.error("Login OTP error:", e.message);
     res.status(500).json({ message: e.message || "Server error" });
   }
 });
@@ -312,9 +368,7 @@ app.post("/api/requests/create", requireUser, async (req, res) => {
     const acceptUrl = `${appUrl}/donor/decision?token=${token}&action=accept`;
     const rejectUrl = `${appUrl}/donor/decision?token=${token}&action=reject`;
 
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM || `"BloodDhaana" <${process.env.MAIL_USER}>`,
+    await sendEmail({
       to: donor.email,
       subject: "Blood Request - Action Needed",
       html: `
@@ -333,6 +387,7 @@ app.post("/api/requests/create", requireUser, async (req, res) => {
 
     res.json({ message: "Request sent", requestId: request._id });
   } catch (e) {
+    console.error("Request create error:", e.message);
     res.status(500).json({ message: e.message || "Server error" });
   }
 });
@@ -385,9 +440,7 @@ app.post("/api/requests/donor/decision", async (req, res) => {
       request.donorDecisionAt = new Date();
       await request.save();
 
-      const transporter = createTransporter();
-      await transporter.sendMail({
-        from: process.env.MAIL_FROM || `"BloodDhaana" <${process.env.MAIL_USER}>`,
+      await sendEmail({
         to: request.userId.email,
         subject: "Donor Not Available",
         html: `<p>The donor rejected your request. Please try another donor.</p>`
@@ -428,8 +481,6 @@ app.post("/api/requests/donor/eligibility", async (req, res) => {
     const allTrue = Object.values(answers).every(Boolean);
     request.eligibilityAnswers = answers;
 
-    const transporter = createTransporter();
-
     if (allTrue) {
       request.status = "ELIGIBLE";
       if (!request.maskCallId) request.maskCallId = makeMaskId();
@@ -439,8 +490,7 @@ app.post("/api/requests/donor/eligibility", async (req, res) => {
       if (!appUrl) return res.status(500).json({ message: "APP_URL environment variable is not configured" });
       const callUrl = `${appUrl}/call/${request._id}`;
 
-      await transporter.sendMail({
-        from: process.env.MAIL_FROM || `"BloodDhaana" <${process.env.MAIL_USER}>`,
+      await sendEmail({
         to: request.userId.email,
         subject: "Donor Accepted – Call Now",
         html: `
@@ -460,8 +510,7 @@ app.post("/api/requests/donor/eligibility", async (req, res) => {
     request.status = "INELIGIBLE";
     await request.save();
 
-    await transporter.sendMail({
-      from: process.env.MAIL_FROM || `"BloodDhaana" <${process.env.MAIL_USER}>`,
+    await sendEmail({
       to: request.userId.email,
       subject: "Donor Not Eligible",
       html: `<p>Donor not eligible. Try another donor.</p>`
@@ -469,6 +518,7 @@ app.post("/api/requests/donor/eligibility", async (req, res) => {
 
     res.json({ status: request.status, requestId: request._id });
   } catch (e) {
+    console.error("Eligibility error:", e.message);
     res.status(500).json({ message: e.message || "Server error" });
   }
 });
